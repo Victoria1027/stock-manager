@@ -1,0 +1,786 @@
+
+/* ОСНОВА ПРИЛОЖЕНИЯ */
+
+.app {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ВЕРХНЯЯ ПАНЕЛЬ */
+
+.header {
+  background: var(--surface);
+  padding: 28px 40px;
+  border-bottom: 1px solid var(--border);
+  border-top: 3px solid var(--gold);
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 28px;
+  letter-spacing: 2px;
+}
+
+.header p {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* ОСНОВНАЯ ОБЛАСТЬ */
+
+.main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px;
+}
+
+.main h2 {
+  color: var(--text);
+  font-size: 24px;
+  margin: 0 0 24px;
+}
+
+/* БЛОК С ПОКАЗАТЕЛЯМИ */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+/* КАРТОЧКИ */
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  transition: transform 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-3px);
+}
+
+.stat-card h3 {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0 0 12px;
+}
+
+.stat-card p {
+  color: var(--gold);
+  font-size: 32px;
+  font-weight: bold;
+  margin: 0;
+}
+
+/* ВТОРАЯ КАРТОЧКА — БУРГУНДИ */
+
+.stat-card:nth-child(2) {
+  background: var(--burgundy);
+  border-color: var(--burgundy);
+}
+
+/* АДАПТАЦИЯ ДЛЯ ТЕЛЕФОНОВ */
+
+@media (max-width: 600px) {
+  .header {
+    padding: 22px 18px;
+  }
+
+  .header h1 {
+    font-size: 22px;
+  }
+
+  .main {
+    padding: 24px 18px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ОСНОВНАЯ СЕТКА */
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* БОКОВОЕ МЕНЮ */
+
+.sidebar {
+  width: 250px;
+  min-height: 100vh;
+  background: #14251F;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+}
+
+/* НАЗВАНИЕ ПРИЛОЖЕНИЯ */
+
+.brand {
+  padding: 10px;
+  margin-bottom: 35px;
+}
+
+.brand h1 {
+  font-size: 19px;
+  color: var(--gold);
+  letter-spacing: 1px;
+}
+
+.brand p {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* КНОПКИ МЕНЮ */
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-button {
+  padding: 13px 15px;
+  text-align: left;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.nav-button:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.nav-button.active {
+  background: var(--burgundy);
+  color: white;
+}
+
+/* НИЖНЯЯ ЧАСТЬ МЕНЮ */
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/* ОСНОВНАЯ ОБЛАСТЬ */
+
+.workspace {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ВЕРХНЯЯ ПАНЕЛЬ */
+
+.topbar {
+  height: 65px;
+  padding: 0 30px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* СОДЕРЖИМОЕ СТРАНИЦЫ */
+
+.page-content {
+  padding: 35px;
+}
+
+.page-content h2 {
+  color: var(--gold);
+  margin-bottom: 30px;
+}
+
+/* ПУСТЫЕ РАЗДЕЛЫ */
+
+.empty-state {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 30px;
+}
+
+.empty-state p {
+  color: var(--text-muted);
+}
+
+/* МОБИЛЬНАЯ ВЕРСИЯ */
+
+@media (max-width: 700px) {
+  .sidebar {
+    width: 175px;
+    padding: 15px 8px;
+  }
+
+  .brand h1 {
+    font-size: 14px;
+  }
+
+  .nav-button {
+    font-size: 12px;
+    padding: 12px 8px;
+  }
+
+  .page-content {
+    padding: 20px 12px;
+  }
+
+  .topbar {
+    padding: 0 12px;
+    font-size: 11px;
+  }
+}
+
+/* РАЗДЕЛ ПОСТУПЛЕНИЙ */
+
+.receipt-section {
+  max-width: 650px;
+}
+
+.receipt-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px;
+}
+
+.receipt-card h3 {
+  color: var(--gold);
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.receipt-description {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin-bottom: 25px;
+}
+
+.receipt-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.receipt-form label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  margin-top: 8px;
+}
+
+.receipt-form select,
+.receipt-form input,
+.receipt-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}
+
+.receipt-form select:focus,
+.receipt-form input:focus,
+.receipt-form textarea:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.receipt-form textarea {
+  resize: vertical;
+}
+
+.receipt-optional {
+  color: var(--text-muted);
+  font-weight: normal;
+}
+
+.receipt-location {
+  margin-top: 8px;
+  padding: 14px;
+  background: var(--bg);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.receipt-location strong {
+  color: var(--gold);
+}
+
+.receipt-submit {
+  margin-top: 12px;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--burgundy);
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.receipt-submit:hover {
+  filter: brightness(1.15);
+}
+
+.receipt-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.receipt-error {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.receipt-success {
+  color: var(--success);
+  font-size: 13px;
+}
+
+
+/* РАЗДЕЛ ПЕРЕМЕЩЕНИЙ */
+
+.transfer-section {
+  max-width: 650px;
+}
+
+.transfer-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px;
+}
+
+.transfer-card h3 {
+  color: var(--gold);
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.transfer-description {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin-bottom: 25px;
+}
+
+.transfer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.transfer-form label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  margin-top: 8px;
+}
+
+.transfer-form select,
+.transfer-form input,
+.transfer-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}
+
+.transfer-form select:focus,
+.transfer-form input:focus,
+.transfer-form textarea:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.transfer-form textarea {
+  resize: vertical;
+}
+
+.transfer-available {
+  margin-top: 8px;
+  padding: 14px;
+  background: var(--bg);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.transfer-available strong {
+  color: var(--gold);
+}
+
+.transfer-optional {
+  color: var(--text-muted);
+  font-weight: normal;
+}
+
+.transfer-submit {
+  margin-top: 12px;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--burgundy);
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.transfer-submit:hover {
+  filter: brightness(1.15);
+}
+
+.transfer-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.transfer-error {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.transfer-success {
+  color: var(--success);
+  font-size: 13px;
+}
+
+
+/* РАЗДЕЛ СПИСАНИЙ */
+
+.writeoff-section {
+  max-width: 650px;
+}
+
+.writeoff-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px;
+}
+
+.writeoff-card h3 {
+  color: var(--gold);
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.writeoff-description {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin-bottom: 25px;
+}
+
+.writeoff-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.writeoff-form label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  margin-top: 8px;
+}
+
+.writeoff-form select,
+.writeoff-form input,
+.writeoff-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}
+
+.writeoff-form select:focus,
+.writeoff-form input:focus,
+.writeoff-form textarea:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.writeoff-form textarea {
+  resize: vertical;
+}
+
+.writeoff-available {
+  margin-top: 8px;
+  padding: 14px;
+  background: var(--bg);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.writeoff-available strong {
+  color: var(--gold);
+}
+
+.writeoff-submit {
+  margin-top: 12px;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--burgundy);
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.writeoff-submit:hover {
+  filter: brightness(1.15);
+}
+
+.writeoff-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.writeoff-error {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.writeoff-success {
+  color: var(--success);
+  font-size: 13px;
+}
+
+/* Аналитика */
+
+.analytics-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.analytics-tab {
+  padding: 10px 16px;
+  background: var(--surface, #1E342B);
+  color: #C2A477;
+  border: 1px solid #344B40;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.analytics-tab.active {
+  background: #512B3A;
+  color: #ffffff;
+}
+
+.analytics-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.analytics-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.analytics-filters input,
+.analytics-filters select {
+  padding: 10px;
+  background: #1E342B;
+  color: #ffffff;
+  border: 1px solid #344B40;
+  border-radius: 8px;
+  color-scheme: dark;
+}
+.deactivate-product-button {
+  background: #512B3A;
+  color: #ffffff;
+  border: 1px solid #754457;
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.deactivate-product-button:hover:not(:disabled) {
+  background: #754457;
+}
+
+.deactivate-product-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.product-search {
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  margin: 12px 0;
+  background: #1E342B;
+  border: 1px solid #344B40;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 14px;
+  outline: none;
+  color-scheme: dark;
+}
+
+.product-search:focus {
+  border-color: #C2A477;
+}
+
+.product-search::placeholder {
+  color: #9BAEA3;
+}
+
+.purchase-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.purchase-counter {
+  background: #1E342B;
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.purchase-counter.urgent {
+  background: #512B3A;
+}
+
+.purchase-counter strong {
+  font-size: 32px;
+  color: #C2A477;
+}
+
+.purchase-panel {
+  background: #1E342B;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.purchase-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid #344B40;
+}
+
+.purchase-row:last-child {
+  border-bottom: none;
+}
+
+.purchase-row p {
+  font-size: 13px;
+  opacity: 0.7;
+  margin: 5px 0;
+}
+
+.purchase-quantity {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #C2A477;
+}
+
+.product-autocomplete {
+  position: relative;
+  width: 100%;
+}
+
+.product-autocomplete .product-search {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.product-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 100;
+
+  background: #1E342B;
+  border: 1px solid #344B40;
+  border-radius: 10px;
+
+  max-height: 260px;
+  overflow-y: auto;
+
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.product-suggestion {
+  padding: 12px 16px;
+  color: #E7EDE9;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.product-suggestion:not(:last-child) {
+  border-bottom: 1px solid #344B40;
+}
+
+.product-suggestion:hover,
+.product-suggestion.highlighted {
+  background: #512B3A;
+  color: #ffffff;
+}
+
+.product-no-results {
+  padding: 16px;
+  color: #9BAEA3;
+  font-size: 14px;
+}

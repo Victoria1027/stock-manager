@@ -1,0 +1,43 @@
+
+:root {
+  /* Основные цвета */
+  --bg: #14251F;
+  --surface: #1E342B;
+  --surface-hover: #263D34;
+
+  /* Акцентные цвета */
+  --burgundy: #512B3A;
+  --gold: #C2A477;
+
+  /* Цвета текста */
+  --text: #EAE5DC;
+  --text-muted: #B9B4AA;
+
+  /* Дополнительные настройки */
+  --border: #34483E;
+  --success: #8EBA98;
+  --danger: #D994A3;
+
+  /* Шрифты */
+  --sans: Arial, sans-serif;
+
+  font-family: var(--sans);
+  font-size: 16px;
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: dark;
+}
+
+/* Настройки всей страницы */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+}
