@@ -1,4 +1,3 @@
-
 import { useEffect, useState, lazy, Suspense } from 'react'
 import { supabase } from './supabase'
 import { matchesProduct } from './productSearch'
@@ -7,18 +6,22 @@ import SetPassword from './SetPassword'
 import ProductAutocomplete from './ProductAutocomplete'
 import './App.css'
 
-const Receipts = lazy(() => import('./Receipts'))
-const Transfers = lazy(() => import('./Transfers'))
-const Writeoffs = lazy(() => import('./Writeoffs'))
+const StockOperations = lazy(() => import('./StockOperations'))
+const Overview = lazy(() => import('./Overview'))
 const Admins = lazy(() => import('./Admins'))
 const Analytics = lazy(() => import('./Analytics'))
 const AddProduct = lazy(() => import('./AddProduct'))
+const MANAGER_ROLES = ['owner', 'art_director', 'senior_admin']
 
 function App() {
   const [activePage, setActivePage] = useState('Обзор')
+  const [analyticsInitialTab, setAnalyticsInitialTab] = useState('overview')
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [isSetPasswordPage, setIsSetPasswordPage] = useState(
+    () => window.location.pathname === '/set-password'
+  )
 
   const [stockItems, setStockItems] = useState([])
   const [stockSearch, setStockSearch] = useState('')
@@ -29,233 +32,213 @@ function App() {
   const [deactivating, setDeactivating] = useState(false)
   const [actionError, setActionError] = useState('')
 
-const canDeactivateProduct = [
-  'owner',
-  'art_director',
-  'senior_admin'
-].includes(profile?.role)
-
+  const userId = session?.user?.id
+  const canManageStaff = MANAGER_ROLES.includes(profile?.role)
+  const canDeactivateProduct = canManageStaff
   const menuItems = [
-    'Обзор',
-    'Склад и остатки',
-    'Поступления',
-    'Перемещения',
-    'Списания',
-    'Аналитика',
-    'Администраторы'
+    'Обзор', 'Склад и остатки', 'Поступления', 'Складские операции',
+    'Продажи', 'Аналитика', ...(canManageStaff ? ['Администраторы'] : [])
   ]
 
-  const [isSetPasswordPage, setIsSetPasswordPage] = useState(
-  () => window.location.pathname === '/set-password'
-)
-
-useEffect(() => {
-  let mounted = true
-
-  const {
-    data: { subscription }
-  } = supabase.auth.onAuthStateChange(
-    (event, currentSession) => {
-  if (!mounted) return
-
-  setSession(currentSession)
-
-  if (event === 'PASSWORD_RECOVERY' && currentSession) {
-    window.history.replaceState(
-      null,
-      '',
-      '/set-password'
-    )
-
-    setIsSetPasswordPage(true)
-  }
-
-  if (!currentSession) {
-    setProfile(null)
-    setLoading(false)
-  }
-}
-  )
-
-  return () => {
-    mounted = false
-    subscription.unsubscribe()
-  }
-}, [])
-
-  // Загружаем профиль пользователя
+  // Подписка на вход, выход и восстановление пароля.
   useEffect(() => {
-    if (!session?.user?.id) return
+    let mounted = true
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, currentSession) => {
+        if (!mounted) return
+        setSession(currentSession)
+        if (event === 'PASSWORD_RECOVERY' && currentSession) {
+          window.history.replaceState(null, '', '/set-password')
+          setIsSetPasswordPage(true)
+        }
+        if (!currentSession) {
+          setProfile(null)
+          setStockItems([])
+          setStockLoading(true)
+          setActivePage('Обзор')
+          setShowAddProduct(false)
+          setStockSearch('')
+          setActionError('')
+          setLoading(false)
+        }
+      }
+    )
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
+  }, [])
 
+  // Профиль загружаем отдельно от Auth, как в исходной версии.
+  useEffect(() => {
+    if (!userId) return
     let cancelled = false
-
     async function loadProfile() {
       setLoading(true)
-
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('full_name, role, is_active')
-        .eq('id', session.user.id)
-        .single()
-
+      const { data, error } = await supabase.from('profiles')
+        .select('id, full_name, role, is_active').eq('id', userId).single()
       if (cancelled) return
-
       if (error || !data || !data.is_active) {
         setProfile(null)
         setLoading(false)
         await supabase.auth.signOut()
         return
       }
-
       setProfile(data)
       setLoading(false)
     }
-
     loadProfile()
+    return () => { cancelled = true }
+  }, [userId])
 
-    return () => {
-      cancelled = true
-    }
-  }, [session?.user?.id])
-
-  // Загружаем товары и остатки со склада
+  // Остатки нужны только для обзора и страницы склада.
   useEffect(() => {
-if (
-  !profile ||
-  (activePage !== 'Склад и остатки' &&
-   activePage !== 'Обзор')
-) return
-
+    if (!profile || profile.id !== userId || !['Обзор', 'Склад и остатки'].includes(activePage)) return
     let cancelled = false
-
     async function loadStock() {
-  setStockLoading(true)
-  setStockError('')
-
-  try {
-    const [productsResult, balancesResult] =
-      await Promise.all([
-        supabase
-          .from('products')
-          .select(`
-            id,
-            name,
-            brand,
-            variant,
-            unit,
-            product_group,
-            allows_sale,
-            min_stock
-          `)
-          .eq('is_active', true)
-          .order('name'),
-
-        supabase
-          .from('stock_balances')
-          .select('product_id, location, quantity')
-      ])
-
-    if (productsResult.error) {
-      throw productsResult.error
-    }
-
-    if (balancesResult.error) {
-      throw balancesResult.error
-    }
-
-    const products = productsResult.data || []
-    const balances = balancesResult.data || []
-
-    const balanceMap = new Map(
-      balances.map(balance => [
-        `${balance.product_id}:${balance.location}`,
-        balance.quantity
-      ])
-    )
-
-    const items = products.map(product => ({
-      ...product,
-
-      warehouse:
-        balanceMap.get(`${product.id}:warehouse`) ?? 0,
-
-      sale:
-  balanceMap.get(`${product.id}:sale`) ?? 0
-    }))
-
-    if (!cancelled) {
-      setStockItems(items)
-    }
-
-  } catch (error) {
-    if (!cancelled) {
-      setStockError(
-        error.message || 'Ошибка загрузки склада'
-      )
-    }
-  } finally {
-    if (!cancelled) {
-      setStockLoading(false)
-    }
-  }
-}
-
-    loadStock()
-
-    return () => {
-      cancelled = true
-    }
-  }, [activePage, profile, stockRevision])
-
-async function handleDeactivateProduct(product) {
-  if (!canDeactivateProduct || deactivating) return
-
-  const confirmed = window.confirm(
-    `Деактивировать товар «${product.name}»?`
-  )
-
-  if (!confirmed) return
-
-  setDeactivating(true)
-  setActionError('')
-
-  try {
-    const { error } = await supabase.rpc(
-      'deactivate_product',
-      {
-        p_product_id: product.id
+      setStockLoading(true)
+      setStockError('')
+      try {
+        const [productsResult, balancesResult] = await Promise.all([
+          supabase.from('products')
+            .select('id, name, brand, variant, unit, product_group, allows_sale, min_stock')
+            .eq('is_active', true).order('name'),
+          supabase.from('stock_balances').select('product_id, location, quantity')
+            .in('location', ['warehouse', 'sale'])
+        ])
+        if (productsResult.error) throw productsResult.error
+        if (balancesResult.error) throw balancesResult.error
+        const balances = new Map((balancesResult.data || []).map(item => [
+          `${item.product_id}:${item.location}`, Number(item.quantity)
+        ]))
+        const items = (productsResult.data || []).map(product => {
+          const warehouse = balances.get(`${product.id}:warehouse`) ?? 0
+          const sale = balances.get(`${product.id}:sale`) ?? 0
+          return { ...product, warehouse, sale, total: warehouse + sale }
+        })
+        if (!cancelled) setStockItems(items)
+      } catch (error) {
+        if (!cancelled) setStockError(error.message || 'Ошибка загрузки склада')
+      } finally {
+        if (!cancelled) setStockLoading(false)
       }
-    )
+    }
+    loadStock()
+    return () => { cancelled = true }
+  }, [activePage, profile, userId, stockRevision])
 
-    if (error) throw error
-
-    setStockItems(items =>
-      items.filter(item => item.id !== product.id)
-    )
-  } catch (error) {
-    setActionError(
-      error.message || 'Не удалось деактивировать товар'
-    )
-  } finally {
-    setDeactivating(false)
+  function openPage(page, tab = 'overview') {
+    if (page === 'Администраторы' && !canManageStaff) return
+    if (page === activePage) return
+    if (page === 'Обзор' || page === 'Склад и остатки') setStockLoading(true)
+    setAnalyticsInitialTab(tab)
+    setActivePage(page)
   }
-}
 
-  // Выход из аккаунта
+  async function handleDeactivateProduct(product) {
+    if (!canDeactivateProduct || deactivating || product.total > 0) return
+    if (!window.confirm(`Деактивировать товар «${product.name}»?`)) return
+    setDeactivating(true)
+    setActionError('')
+    try {
+      const { error } = await supabase.rpc('deactivate_product', { p_product_id: product.id })
+      if (error) throw error
+      setStockItems(items => items.filter(item => item.id !== product.id))
+    } catch (error) {
+      setActionError(error.message || 'Не удалось деактивировать товар')
+    } finally {
+      setDeactivating(false)
+    }
+  }
+
   async function handleLogout() {
     await supabase.auth.signOut()
   }
 
-  if (isSetPasswordPage) {
-  return <SetPassword />
-  }
-
-  if (loading) {
+  if (isSetPasswordPage) return <SetPassword />
+  if (loading || (session && profile && profile.id !== userId)) {
     return <div className="loading-screen">Загрузка...</div>
   }
+  if (!session || !profile) return <Login />
 
-  if (!session || !profile) {
-    return <Login />
+  const filteredStock = stockItems.filter(product => matchesProduct(product, stockSearch))
+  let pageContent
+  switch (activePage) {
+    case 'Обзор':
+      pageContent = <Overview stockItems={stockItems} stockLoading={stockLoading} stockError={stockError}
+        onOpenPurchases={() => openPage('Аналитика', 'purchases')}
+        onOpenStock={() => openPage('Склад и остатки')} />
+      break
+    case 'Склад и остатки':
+      pageContent = (
+        <div className="stock-section">
+          {stockLoading ? <p>Загружаем товары...</p> : stockError ? (
+            <p className="stock-error">Ошибка загрузки: {stockError}</p>
+          ) : (
+            <>
+              <p>Всего товаров: {stockItems.length}</p>
+              <ProductAutocomplete id="stock-product-search" mode="filter" products={stockItems}
+                filterText={stockSearch} onFilterChange={setStockSearch} />
+              {stockSearch.trim() && <p>Найдено товаров: {filteredStock.length}</p>}
+              <button onClick={() => setShowAddProduct(value => !value)}>
+                {showAddProduct ? 'Закрыть форму' : '+ Добавить товар'}
+              </button>
+              {showAddProduct && <AddProduct onAdded={() => {
+                setShowAddProduct(false)
+                setStockLoading(true)
+                setStockRevision(value => value + 1)
+              }} />}
+              {actionError && <p className="stock-error">{actionError}</p>}
+              <div className="stock-table-wrapper">
+                <table className="stock-table">
+                  <thead>
+                    <tr>
+                      <th>Товар</th><th>Ед.</th><th>На складе</th><th>На продаже</th><th>Всего</th>
+                      {canDeactivateProduct && <th>Действия</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredStock.map(product => (
+                      <tr key={product.id}>
+                        <td>
+                          <strong>{product.name}</strong>
+                          {(product.brand || product.variant) && <small>{[product.brand, product.variant].filter(Boolean).join(' · ')}</small>}
+                        </td>
+                        <td>{product.unit}</td>
+                        <td>{product.warehouse}</td>
+                        <td>{product.product_group === 'admins' ? '—' : product.sale}</td>
+                        <td><strong>{product.total}</strong></td>
+                        {canDeactivateProduct && <td>
+                          <button className="deactivate-product-button" disabled={deactivating || product.total > 0}
+                            onClick={() => handleDeactivateProduct(product)}>Деактивировать</button>
+                        </td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+      )
+      break
+    case 'Поступления':
+  pageContent = <StockOperations key="receipts" mode="receipt" />
+  break
+    case 'Складские операции':
+      pageContent = <StockOperations key="operations" />
+      break
+    case 'Продажи':
+  pageContent = <StockOperations key="sales" mode="sale" />
+  break
+    case 'Аналитика':
+      pageContent = <Analytics initialTab={analyticsInitialTab} />
+      break
+    case 'Администраторы':
+      pageContent = canManageStaff ? <Admins /> : <p>У вас нет доступа к этому разделу.</p>
+      break
+    default:
+      pageContent = <p>Раздел пока недоступен.</p>
   }
 
   return (
@@ -265,205 +248,27 @@ async function handleDeactivateProduct(product) {
           <h1>STOCK MANAGER</h1>
           <p>Управление складом</p>
         </div>
-
         <nav className="sidebar-nav">
-          {menuItems.map((item) => (
-            <button
-              key={item}
-              className={`nav-button ${
-                activePage === item ? 'active' : ''
-              }`}
-              onClick={() => setActivePage(item)}
-            >
-              {item}
-            </button>
+          {menuItems.map(item => (
+            <button key={item} className={`nav-button ${activePage === item ? 'active' : ''}`}
+              onClick={() => openPage(item)}>{item}</button>
           ))}
         </nav>
-
-        <div className="sidebar-footer">
-          Система учёта расходных материалов
-        </div>
+        <div className="sidebar-footer">Система учёта расходных материалов</div>
       </aside>
-
       <div className="workspace">
         <header className="topbar">
           <span>Рабочее пространство</span>
-
           <div>
             <span>{profile.full_name || 'Сотрудник'}</span>
             <button onClick={handleLogout}>Выйти</button>
           </div>
         </header>
-
         <main className="page-content">
           <h2>{activePage}</h2>
-          <Suspense fallback={
-  <div className="loading-screen">
-    Загрузка раздела...
-  </div>
-}>
-          {activePage === 'Обзор' ? (
-            <div className="stats">
-              <div className="stat-card">
-                <h3>Всего позиций</h3>
-                <p>
-                  
-  {stockLoading || stockError
-    ? '—'
-    : stockItems.length}
-</p>
-              </div>
-
-              <div className="stat-card">
-                <h3>Низкий остаток</h3>
-                <p>
-  {stockLoading || stockError
-    ? '—'
-    : stockItems.filter(item =>
-        Number(item.warehouse) +
-        Number(item.sale) <= Number(item.min_stock)
-      ).length}
-</p>
-              </div>
-            </div>
-            ) : activePage === 'Склад и остатки' ? (
-            <div className="stock-section">
-              {stockLoading ? (
-                <p>Загружаем товары...</p>
-              ) : stockError ? (
-                <p className="stock-error">
-                  Ошибка загрузки: {stockError}
-                </p>
-              ) : (
-                <>
-                  <p>Всего товаров: {stockItems.length}</p>
-                  <ProductAutocomplete
-  id="stock-product-search"
-  mode="filter"
-  products={stockItems}
-  filterText={stockSearch}
-  onFilterChange={setStockSearch}
-/>
-
-{stockSearch.trim() && (
-  <p>
-    Найдено товаров: {
-      stockItems.filter(product =>
-        matchesProduct(product, stockSearch)
-      ).length
-    }
-  </p>
-)}
-                  <button
-  onClick={() =>
-    setShowAddProduct(value => !value)
-  }
->
-  {showAddProduct
-    ? 'Закрыть форму'
-    : '+ Добавить товар'}
-</button>
-
-{showAddProduct && (
-  <AddProduct
-    onAdded={() => {
-      setShowAddProduct(false)
-      setStockLoading(true)
-      setStockRevision(value => value + 1)
-    }}
-  />
-)}
-                  {actionError && (
-  <p className="stock-error">
-    {actionError}
-  </p>
-)}
-                  <div className="stock-table-wrapper">
-                    <table className="stock-table">
-                      <thead>
-                        <tr>
-                          <th>Товар</th>
-                          <th>Ед.</th>
-                          <th>На складе</th>
-                          <th>На продаже</th>
-                          <th>Всего</th>
-                          {canDeactivateProduct && (
-                           <th>Действия</th>
-                          )}
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        {stockItems
-  .filter(product =>
-    matchesProduct(product, stockSearch)
-  )
-  .map((product) => (
-                          <tr key={product.id}>
-                            <td>
-                              <strong>{product.name}</strong>
-                              {product.brand && (
-                                <small>{product.brand}</small>
-                              )}
-                            </td>
-
-                            <td>{product.unit}</td>
-                            <td>{product.warehouse}</td>
-
-                            <td>
-                              {product.product_group === 'admins'
-                                ? '—'
-                                : product.sale}
-                            </td>
-
-                            <td>
-  <strong>
-    {Number(product.warehouse) +
-     Number(product.sale)}
-  </strong>
-</td>
-                            {canDeactivateProduct && (
-  <td>
-    <button
-      className="deactivate-product-button"
-      disabled={
-        deactivating ||
-        Number(product.warehouse) +
-        Number(product.sale) > 0
-      }
-      onClick={() =>
-        handleDeactivateProduct(product)
-      }
-    >
-      Деактивировать
-    </button>
-  </td>
-)}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-            </div>
-          ) : activePage === 'Поступления' ? (
-  <Receipts />
-) : activePage === 'Перемещения' ? (
-  <Transfers />
-) : activePage === 'Списания' ? (
-  <Writeoffs />
-) : activePage === 'Аналитика' ? (
-  <Analytics />
-) : activePage === 'Администраторы' ? (
-  <Admins />
-) : (
-  <div className="empty-state">
-    <h3>{activePage}</h3>
-    <p>Этот раздел мы разработаем на следующих этапах.</p>
-  </div>
-)}
-</Suspense>
+          <Suspense fallback={<div className="loading-screen">Загрузка раздела...</div>}>
+            {pageContent}
+          </Suspense>
         </main>
       </div>
     </div>

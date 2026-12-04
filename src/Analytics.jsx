@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import ProductAutocomplete from './ProductAutocomplete'
 import { matchesProduct } from './productSearch'
+import { buildPurchaseItems, defaultPeriod, moscowToday, purchaseGroups as groupPurchases, requestForecast, requestRestock } from './purchaseData'
 
 // Храним выполненные и выполняющиеся запросы в кэше.
 function cachedRequest(cache, key, request) {
@@ -23,8 +24,8 @@ function cachedRequest(cache, key, request) {
   return cache.get(key)
 }
 
-function Analytics() {
-  const [activeTab, setActiveTab] = useState('overview')
+function Analytics({ initialTab = 'overview' }) {
+  const [activeTab, setActiveTab] = useState(initialTab)
   const [analyticsSearch, setAnalyticsSearch] = useState('')
   const [refreshRevision, setRefreshRevision] = useState(0)
   const cacheRef = useRef(null)
@@ -34,15 +35,8 @@ const [restock, setRestock] = useState([])
 const [movements, setMovements] = useState([])
 const [movementCount, setMovementCount] = useState(0)
 const [periodStats, setPeriodStats] = useState([])
-const [dateFrom, setDateFrom] = useState(() => {
-  const date = new Date()
-  date.setDate(date.getDate() - 30)
-  return date.toLocaleDateString('sv-SE')
-})
-
-const [dateTo, setDateTo] = useState(() =>
-  new Date().toLocaleDateString('sv-SE')
-)
+const [dateFrom, setDateFrom] = useState(() => defaultPeriod().from)
+const [dateTo, setDateTo] = useState(moscowToday)
 
 const [loading, setLoading] = useState(true)
 const [error, setError] = useState('')
@@ -91,16 +85,13 @@ useEffect(() => {
         await Promise.all([
           needsPurchases
             ? cachedRequest(cache.period, 'forecast', () =>
-                supabase.rpc('get_stock_purchase_forecast', {
-                  p_date_from: dateFrom,
-                  p_date_to: dateTo
-                })
+                requestForecast(dateFrom, dateTo)
               )
             : null,
 
           needsPurchases
             ? cachedRequest(cache.restock, 'restock', () =>
-                supabase.rpc('get_restock_recommendations')
+                requestRestock()
               )
             : null,
 
@@ -135,11 +126,7 @@ useEffect(() => {
       if (forecastResult) setForecast(forecastResult.data || [])
 
       if (restockResult) {
-        setRestock(
-          (restockResult.data || []).filter(
-            item => item.restock_method === 'time'
-          )
-        )
+        setRestock(restockResult.data || [])
       }
 
       if (movementsResult) {
@@ -166,57 +153,8 @@ useEffect(() => {
   }
 }, [activeTab, dateFrom, dateTo, refreshRevision])
 
-const purchaseItems = [
-  ...forecast.map(item => ({
-    id: item.product_id,
-    name: item.product_name,
-    brand: item.brand,
-    variant: item.variant,
-    unit: item.unit,
-    stock: item.available_stock,
-    quantity: item.recommended_quantity,
-    status: item.forecast_status,
-    nextDate: item.next_restock_date
-  })),
-
-  ...restock.map(item => ({
-    id: item.product_id,
-    name: item.product_name,
-    brand: null,
-    variant: null,
-    unit: item.unit,
-    stock: item.current_stock,
-    quantity:
-      ['required', 'soon'].includes(item.restock_status)
-        ? item.recommended_order_qty
-        : item.restock_status === 'normal'
-          ? 0
-          : null,
-    status: item.restock_status,
-    nextDate: item.next_restock_date
-  }))
-]
-
-const urgentPurchases = purchaseItems.filter(
-  item => item.status === 'required'
-)
-
-const upcomingPurchases = purchaseItems.filter(
-  item => item.status === 'soon'
-)
-
-const purchaseGroups = [
-  {
-    id: 'urgent',
-    title: 'Необходимо заказать',
-    items: urgentPurchases
-  },
-  {
-    id: 'upcoming',
-    title: 'Скоро понадобится',
-    items: upcomingPurchases
-  }
-]
+const purchaseItems = buildPurchaseItems(forecast, restock)
+const purchaseGroups = groupPurchases(purchaseItems)
 
 const statusLabels = {
   insufficient_data: 'Накапливаем статистику',
@@ -382,11 +320,11 @@ return (
           type="date"
           value={dateTo}
           min={dateFrom}
-          max={new Date().toLocaleDateString('sv-SE')}
+          max={moscowToday()}
           onChange={e => {
             if (e.target.value &&
                 e.target.value >= dateFrom &&
-                e.target.value <= new Date().toLocaleDateString('sv-SE') &&
+                e.target.value <= moscowToday() &&
                 e.target.value !== dateTo) {
               setLoading(true)
               setDateTo(e.target.value)
