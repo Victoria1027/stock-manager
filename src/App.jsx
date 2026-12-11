@@ -9,6 +9,7 @@ import './App.css'
 const StockOperations = lazy(() => import('./StockOperations'))
 const Overview = lazy(() => import('./Overview'))
 const Admins = lazy(() => import('./Admins'))
+const Profile = lazy(() => import('./Profile'))
 const Analytics = lazy(() => import('./Analytics'))
 const AddProduct = lazy(() => import('./AddProduct'))
 const MANAGER_ROLES = ['owner', 'art_director', 'senior_admin']
@@ -18,6 +19,8 @@ function App() {
   const [analyticsInitialTab, setAnalyticsInitialTab] = useState('overview')
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
+  const [avatar, setAvatar] = useState(null)
+  const [avatarRevision, setAvatarRevision] = useState(0)
   const [loading, setLoading] = useState(true)
   const [isSetPasswordPage, setIsSetPasswordPage] = useState(
     () => window.location.pathname === '/set-password'
@@ -33,6 +36,22 @@ function App() {
   const [actionError, setActionError] = useState('')
 
   const userId = session?.user?.id
+  const avatarUserId =
+  profile?.id === userId &&
+  profile?.is_active &&
+  !isSetPasswordPage
+    ? userId
+    : null
+
+const currentAvatar =
+  avatar?.userId === avatarUserId &&
+  avatar?.revision === avatarRevision
+    ? avatar
+    : null
+
+const avatarUrl = currentAvatar?.url || ''
+const avatarLoading = Boolean(avatarUserId && !currentAvatar)
+const avatarError = currentAvatar?.error || ''
   const canManageStaff = MANAGER_ROLES.includes(profile?.role)
   const canDeactivateProduct = canManageStaff
   const menuItems = [
@@ -53,6 +72,7 @@ function App() {
         }
         if (!currentSession) {
           setProfile(null)
+          setAvatar(null)
           setStockItems([])
           setStockLoading(true)
           setActivePage('Обзор')
@@ -90,6 +110,68 @@ function App() {
     loadProfile()
     return () => { cancelled = true }
   }, [userId])
+
+// Загружаем фотографию текущего сотрудника
+useEffect(() => {
+  if (!avatarUserId) return
+
+  let cancelled = false
+  let objectUrl = ''
+
+  async function loadAvatar() {
+    try {
+      const bucket = supabase.storage
+        .from('staff-avatars')
+
+      const { data: files, error: listError } =
+        await bucket.list(avatarUserId, {
+          search: 'avatar'
+        })
+
+      if (listError) throw listError
+      if (cancelled) return
+
+      if (files?.some(file => file.name === 'avatar')) {
+        const { data, error } = await bucket.download(
+          `${avatarUserId}/avatar`
+        )
+
+        if (error) throw error
+        if (cancelled) return
+
+        objectUrl = URL.createObjectURL(data)
+      }
+
+      setAvatar({
+        userId: avatarUserId,
+        revision: avatarRevision,
+        url: objectUrl,
+        error: ''
+      })
+
+    } catch (error) {
+      if (!cancelled) {
+        setAvatar({
+          userId: avatarUserId,
+          revision: avatarRevision,
+          url: '',
+          error: error.message ||
+            'Не удалось загрузить фотографию.'
+        })
+      }
+    }
+  }
+
+  loadAvatar()
+
+  return () => {
+    cancelled = true
+
+    if (objectUrl) {
+      URL.revokeObjectURL(objectUrl)
+    }
+  }
+}, [avatarUserId, avatarRevision])
 
   // Остатки нужны только для обзора и страницы склада.
   useEffect(() => {
@@ -150,6 +232,31 @@ function App() {
       setDeactivating(false)
     }
   }
+
+function handleAvatarChanged() {
+  setAvatarRevision(value => value + 1)
+}
+
+function handleProfileUpdated(updated) {
+  if (updated.id !== userId) return
+
+  setProfile(current =>
+    current?.id === updated.id
+      ? {
+          ...current,
+          full_name: updated.full_name,
+          role: updated.role
+        }
+      : current
+  )
+
+  if (
+    updated.role !== 'owner' &&
+    activePage === 'Администраторы'
+  ) {
+    setActivePage('Личный кабинет')
+  }
+}
 
   async function handleLogout() {
     await supabase.auth.signOut()
@@ -234,9 +341,31 @@ function App() {
     case 'Аналитика':
       pageContent = <Analytics initialTab={analyticsInitialTab} />
       break
-    case 'Администраторы':
-      pageContent = canManageStaff ? <Admins /> : <p>У вас нет доступа к этому разделу.</p>
-      break
+    case 'Личный кабинет':
+  pageContent = (
+    <Profile
+      key={userId}
+      profile={profile}
+      email={session.user.email}
+      onLogout={handleLogout}
+      onProfileUpdated={handleProfileUpdated}
+       avatarUrl={avatarUrl}
+      avatarLoading={avatarLoading}
+      avatarError={avatarError}
+      onAvatarChanged={handleAvatarChanged}
+    />
+  )
+  break
+   case 'Администраторы':
+  pageContent = canManageStaff ? (
+    <Admins
+      key={`${userId}:${profile.role}`}
+      onProfileUpdated={handleProfileUpdated}
+    />
+  ) : (
+    <p>У вас нет доступа к этому разделу.</p>
+  )
+  break
     default:
       pageContent = <p>Раздел пока недоступен.</p>
   }
@@ -260,7 +389,31 @@ function App() {
         <header className="topbar">
           <span>Рабочее пространство</span>
           <div>
-            <span>{profile.full_name || 'Сотрудник'}</span>
+            <button
+  type="button"
+  className="topbar-profile"
+  onClick={() => openPage('Личный кабинет')}
+  title="Открыть личный кабинет"
+>
+  {avatarUrl ? (
+    <img
+      src={avatarUrl}
+      alt=""
+      width={36}
+      height={36}
+      style={{
+        borderRadius: '50%',
+        objectFit: 'cover'
+      }}
+    />
+  ) : (
+    <span className="topbar-avatar-placeholder">
+      {profile.full_name?.trim().charAt(0).toUpperCase() || 'С'}
+    </span>
+  )}
+
+  <span>{profile.full_name || 'Сотрудник'}</span>
+</button>
             <button onClick={handleLogout}>Выйти</button>
           </div>
         </header>

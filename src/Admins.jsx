@@ -1,8 +1,9 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { ProfileEditor } from './Profile.jsx'
 
-function Admins() {
+function Admins({ onProfileUpdated }) {
   const [employees, setEmployees] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -160,7 +161,7 @@ function canManageEmployee(employee) {
           body: {
             full_name: fullName,
             email: email,
-            role: role
+            role
           }
         })
 
@@ -218,6 +219,18 @@ function canManageEmployee(employee) {
       setInviteLoading(false)
     }
   }
+
+function handleEmployeeUpdated(updated) {
+  setEmployees(current =>
+    current.map(employee =>
+      employee.id === updated.id
+        ? updated
+        : employee
+    )
+  )
+
+  onProfileUpdated?.(updated)
+}
 
 async function handleEmployeeAction(employee, action) {
   if (!canManageEmployee(employee) || deletingEmployeeId || deactivatingEmployeeId) return
@@ -396,6 +409,18 @@ async function handleEmployeeAction(employee, action) {
                 </div>
 
                 <div className="employee-actions">
+                  {myRole === 'owner' && (
+  <ProfileEditor
+    employee={employee}
+    onSaved={handleEmployeeUpdated}
+    disabled={Boolean(
+      inviteLoading ||
+      deletingEmployeeId ||
+      deactivatingEmployeeId
+    )}
+  />
+)}
+
   <span>
     {employee.is_active ? 'Активен' : 'Неактивен'}
   </span>
