@@ -784,3 +784,24 @@
   color: #9BAEA3;
   font-size: 14px;
 }
+
+/* ========================================
+   Напоминание об инвентаризации
+   ======================================== */
+
+.inventory-reminder {
+  padding: 20px;
+  margin-bottom: 20px;
+  background: #512B3A;
+  border: 1px solid #C2A477;
+  border-radius: 12px;
+}
+
+.inventory-reminder h3 {
+  margin-top: 0;
+  color: #C2A477;
+}
+
+.inventory-reminder p {
+  margin-bottom: 15px;
+}

@@ -11,6 +11,10 @@ const Overview = lazy(() => import('./Overview'))
 const Admins = lazy(() => import('./Admins'))
 const Profile = lazy(() => import('./Profile'))
 const Analytics = lazy(() => import('./Analytics'))
+const Inventory = lazy(() => import('./Inventory'))
+const InventoryReminder = lazy(
+  () => import('./InventoryReminder')
+)
 const AddProduct = lazy(() => import('./AddProduct'))
 const MANAGER_ROLES = ['owner', 'art_director', 'senior_admin']
 
@@ -56,7 +60,7 @@ const avatarError = currentAvatar?.error || ''
   const canDeactivateProduct = canManageStaff
   const menuItems = [
     'Обзор', 'Склад и остатки', 'Поступления', 'Складские операции',
-    'Продажи', 'Аналитика', ...(canManageStaff ? ['Администраторы'] : [])
+    'Продажи', 'Аналитика', 'Инвентаризация', ...(canManageStaff ? ['Администраторы'] : [])
   ]
 
   // Подписка на вход, выход и восстановление пароля.
@@ -272,10 +276,30 @@ function handleProfileUpdated(updated) {
   let pageContent
   switch (activePage) {
     case 'Обзор':
-      pageContent = <Overview stockItems={stockItems} stockLoading={stockLoading} stockError={stockError}
-        onOpenPurchases={() => openPage('Аналитика', 'purchases')}
-        onOpenStock={() => openPage('Склад и остатки')} />
-      break
+  pageContent = (
+    <>
+
+      <InventoryReminder
+        onOpenInventory={() =>
+          openPage('Инвентаризация')
+        }
+      />
+
+      <Overview
+        stockItems={stockItems}
+        stockLoading={stockLoading}
+        stockError={stockError}
+        onOpenPurchases={() =>
+          openPage('Аналитика', 'purchases')
+        }
+        onOpenStock={() =>
+          openPage('Склад и остатки')
+        }
+      />
+
+    </>
+  )
+  break
     case 'Склад и остатки':
       pageContent = (
         <div className="stock-section">
@@ -341,6 +365,14 @@ function handleProfileUpdated(updated) {
     case 'Аналитика':
       pageContent = <Analytics initialTab={analyticsInitialTab} />
       break
+    case 'Инвентаризация':
+  pageContent = (
+    <Inventory
+      profile={profile}
+      onPause={() => openPage('Обзор')}
+    />
+  )
+  break
     case 'Личный кабинет':
   pageContent = (
     <Profile
