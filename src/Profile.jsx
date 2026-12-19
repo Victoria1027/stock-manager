@@ -20,6 +20,8 @@ export function ProfileEditor({
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
+
+
   function openEditor() {
     setFullName(employee.full_name)
     setRole(employee.role)
@@ -85,10 +87,11 @@ export function ProfileEditor({
   }
 
   return (
-    <div>
+  <div className={`staff-editor ${isOpen ? 'is-open' : ''}`}>
 
       {!isOpen ? (
         <button
+        className="staff-button"
           type="button"
           disabled={disabled}
           onClick={openEditor}
@@ -96,7 +99,10 @@ export function ProfileEditor({
           Редактировать профиль
         </button>
       ) : (
-        <form onSubmit={handleSave}>
+        <form
+  className="app-form staff-form"
+  onSubmit={handleSave}
+>
           <fieldset disabled={saving || disabled}>
 
             <label>
@@ -130,7 +136,9 @@ export function ProfileEditor({
               </select>
             </label>
 
-            <button type="submit">
+            <button type="submit"
+              className="app-form-submit"
+            >
               {saving
                 ? 'Сохраняем...'
                 : 'Сохранить изменения'}
@@ -138,6 +146,7 @@ export function ProfileEditor({
 
             <button
               type="button"
+              className="staff-button"
               onClick={() => setIsOpen(false)}
             >
               Отмена
@@ -175,7 +184,6 @@ function Profile({
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
-
 
 
   function start(action) {
@@ -342,147 +350,209 @@ async function resetPassword() {
 }
 
   return (
-    <section className="stock-section">
-      <h3>Персональные данные</h3>
-      <div className="profile-avatar">
+  <section className="profile-page staff-page">
 
-  {avatarLoading ? (
-    <p>Загружаем фотографию...</p>
-  ) : avatarUrl ? (
-    <img
-      src={avatarUrl}
-      alt="Аватар сотрудника"
-      width={100}
-      height={100}
-      style={{
-        borderRadius: '50%',
-        objectFit: 'cover'
-      }}
-    />
-  ) : (
-    <p>Фотография не установлена</p>
-  )}
+    <div className="staff-panel">
 
-  <label htmlFor="avatar-file">
-    {busy === 'avatar'
-      ? 'Загружаем...'
-      : 'Изменить фотографию'}
-  </label>
+      <div className="profile-identity">
 
-  <input
-    id="avatar-file"
-    type="file"
-    accept="image/jpeg,image/png,image/webp"
-    onChange={changeAvatar}
-    disabled={!!busy || avatarLoading}
-  />
+        {avatarLoading ? (
+          <div className="profile-photo-placeholder">
+            ...
+          </div>
+        ) : avatarUrl ? (
+          <img
+            className="profile-photo"
+            src={avatarUrl}
+            alt="Аватар сотрудника"
+          />
+        ) : (
+          <div className="profile-photo-placeholder">
+            {profile.full_name?.trim()
+              .charAt(0).toUpperCase() || 'С'}
+          </div>
+        )}
 
-  {avatarUrl && (
-  <button
-    type="button"
-    onClick={deleteAvatar}
-    disabled={!!busy || avatarLoading}
-  >
-    {busy === 'deleteAvatar'
-      ? 'Удаляем...'
-      : 'Удалить фотографию'}
-  </button>
-)}
+        <div className="profile-identity-text">
+          <h3>{profile.full_name}</h3>
+          <p>
+            {roleLabels[profile.role]
+              || 'Неизвестная роль'}
+          </p>
+        </div>
 
-  {avatarError && (
-    <p className="error-message">{avatarError}</p>
-  )}
+      </div>
 
-</div>
-      <p><strong>Имя:</strong> {profile.full_name}</p>
-      <p><strong>Роль:</strong> {roleLabels[profile.role] || 'Неизвестная роль'}</p>
-      
-{profile.role === 'owner' && (
-  <ProfileEditor
-    employee={profile}
-    onSaved={onProfileUpdated}
-    disabled={!!busy || avatarLoading}
-  />
-)}
+      <div className="profile-photo-actions">
 
-<h3>Электронная почта</h3>
+        <label className={
+          `staff-button staff-upload ${
+            busy || avatarLoading ? 'is-disabled' : ''
+          }`
+        }>
+          {busy === 'avatar'
+            ? 'Загружаем...'
+            : 'Изменить фотографию'}
 
-<p>Текущий адрес: {email || 'Не указан'}</p>
+          <input
+            id="avatar-file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={changeAvatar}
+            disabled={!!busy || avatarLoading}
+          />
+        </label>
 
-<button
-  type="button"
-  disabled={!!busy}
-  onClick={() => toggleForm('email')}
->
-  {openForm === 'email'
-    ? 'Закрыть форму'
-    : 'Изменить почту'}
-</button>
+        {avatarUrl && (
+          <button
+            type="button"
+            className="staff-button staff-button-danger"
+            onClick={deleteAvatar}
+            disabled={!!busy || avatarLoading}
+          >
+            {busy === 'deleteAvatar'
+              ? 'Удаляем...'
+              : 'Удалить фотографию'}
+          </button>
+        )}
 
-{openForm === 'email' && (
-  <form onSubmit={changeEmail}>
-    <fieldset disabled={!!busy}>
+      </div>
 
-      <label htmlFor="profile-email">
-        Новая почта
-      </label>
+      {avatarError && (
+        <p className="error-message">{avatarError}</p>
+      )}
 
-      <input
-        id="profile-email"
-        type="email"
-        autoComplete="email"
-        value={newEmail}
-        onChange={event =>
-          setNewEmail(event.target.value)
-        }
-        required
-      />
+      {profile.role === 'owner' && (
+        <ProfileEditor
+          employee={profile}
+          onSaved={onProfileUpdated}
+          disabled={!!busy || avatarLoading}
+        />
+      )}
 
-      <button type="submit">
-        {busy === 'email'
-          ? 'Отправляем...'
-          : 'Подтвердить изменение'}
+    </div>
+
+    <div className="staff-panel">
+
+      <h3>Электронная почта</h3>
+
+      <div className="profile-email">
+        <span>Текущий адрес</span>
+        <strong>{email || 'Не указан'}</strong>
+      </div>
+
+      <button
+        type="button"
+        className="staff-button"
+        disabled={!!busy}
+        aria-expanded={openForm === 'email'}
+        onClick={() => toggleForm('email')}
+      >
+        {openForm === 'email'
+          ? 'Закрыть форму'
+          : 'Изменить почту'}
       </button>
 
-    </fieldset>
-  </form>
-)}
+      {openForm === 'email' && (
+        <form
+          className="app-form staff-form"
+          onSubmit={changeEmail}
+        >
+          <fieldset disabled={!!busy}>
 
-<h3>Безопасность аккаунта</h3>
+            <label htmlFor="profile-email">
+              Новая почта
+            </label>
 
-<button
-  type="button"
-  disabled={!!busy}
-  onClick={() => toggleForm('password')}
->
-  {openForm === 'password'
-    ? 'Закрыть форму'
-    : 'Восстановить пароль'}
-</button>
+            <input
+              id="profile-email"
+              type="email"
+              autoComplete="email"
+              value={newEmail}
+              onChange={event =>
+                setNewEmail(event.target.value)
+              }
+              required
+            />
 
-{openForm === 'password' && (
-  <div>
-    <p>
-      На почту {email} будет отправлена
-      ссылка для установки нового пароля.
-    </p>
+            <button
+              type="submit"
+              className="app-form-submit"
+            >
+              {busy === 'email'
+                ? 'Отправляем...'
+                : 'Подтвердить изменение'}
+            </button>
 
-    <button
-      type="button"
-      disabled={!!busy || !email}
-      onClick={resetPassword}
-    >
-      {busy === 'password'
-        ? 'Отправляем...'
-        : 'Отправить ссылку'}
-    </button>
-  </div>
-)}
-      {error && <p className="error-message" role="alert">{error}</p>}
-      {success && <p className="success-message" role="status">{success}</p>}
-      <button type="button" disabled={!!busy} onClick={onLogout}>Выйти из аккаунта</button>
-    </section>
-  )
+          </fieldset>
+        </form>
+      )}
+
+    </div>
+
+    <div className="staff-panel">
+
+      <h3>Безопасность аккаунта</h3>
+
+      <button
+        type="button"
+        className="staff-button"
+        disabled={!!busy}
+        aria-expanded={openForm === 'password'}
+        onClick={() => toggleForm('password')}
+      >
+        {openForm === 'password'
+          ? 'Закрыть форму'
+          : 'Восстановить пароль'}
+      </button>
+
+      {openForm === 'password' && (
+        <div className="profile-reset-form">
+
+          <p>
+            На почту {email} будет отправлена
+            ссылка для установки нового пароля.
+          </p>
+
+          <button
+            type="button"
+            className="app-form-submit"
+            disabled={!!busy || !email}
+            onClick={resetPassword}
+          >
+            {busy === 'password'
+              ? 'Отправляем...'
+              : 'Отправить ссылку'}
+          </button>
+
+        </div>
+      )}
+
+      <button
+        type="button"
+        className="staff-button staff-button-danger"
+        disabled={!!busy}
+        onClick={onLogout}
+      >
+        Выйти из аккаунта
+      </button>
+
+    </div>
+
+    {error && (
+      <p className="error-message" role="alert">
+        {error}
+      </p>
+    )}
+
+    {success && (
+      <p className="success-message" role="status">
+        {success}
+      </p>
+    )}
+
+  </section>
+)
 }
 
 export default Profile

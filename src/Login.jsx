@@ -8,6 +8,7 @@ function Login() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   // Режим восстановления пароля
   const [resetMode, setResetMode] = useState(false)
@@ -16,6 +17,7 @@ function Login() {
   function switchMode() {
     setResetMode(value => !value)
     setPassword('')
+    setShowPassword(false)
     setError('')
     setSuccess('')
   }
@@ -93,14 +95,16 @@ function Login() {
             : handleLogin
         }
       >
-        <h1>STOCK MANAGER</h1>
+        <header className="login-brand">
+  <h1>STOCK MANAGER</h1>
+  <p>Управление складом</p>
+</header>
 
-        <p>
-          {resetMode
-            ? 'Восстановление пароля'
-            : 'Управление складом'}
-        </p>
-
+<h2 className="login-form-title">
+  {resetMode
+    ? 'Восстановление пароля'
+    : 'Вход в аккаунт'}
+</h2>
         {resetMode && (
           <p className="login-reset-description">
             Введи электронную почту,
@@ -133,18 +137,32 @@ function Login() {
               Пароль
             </label>
 
-            <input
-              id="login-password"
-              type="password"
-              value={password}
-              onChange={event =>
-                setPassword(event.target.value)
-              }
-              placeholder="Введите пароль"
-              autoComplete="current-password"
-              disabled={loading}
-              required
-            />
+            <div className="login-password-field">
+  <input
+    id="login-password"
+    type={showPassword ? 'text' : 'password'}
+    value={password}
+    onChange={event =>
+      setPassword(event.target.value)
+    }
+    placeholder="Введите пароль"
+    autoComplete="current-password"
+    disabled={loading}
+    required
+  />
+
+  <button
+    type="button"
+    className="login-password-toggle"
+    aria-controls="login-password"
+    disabled={loading}
+    onClick={() =>
+      setShowPassword(current => !current)
+    }
+  >
+    {showPassword ? 'Скрыть' : 'Показать'}
+  </button>
+</div>
           </>
         )}
 

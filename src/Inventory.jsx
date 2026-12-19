@@ -70,8 +70,6 @@ function formatInventoryDate(value) {
 
 // Формирование отчёта Excel
 
-// Формирование отчёта Excel
-
 async function downloadInventoryReport(inventory, items) {
 
   // 1. Динамически загружаем библиотеку
@@ -241,7 +239,6 @@ async function downloadInventoryReport(inventory, items) {
     return [headers, ...rows]
   }
 
-
   // 8. Настраиваем ширину столбцов
 
   const productColumns = [
@@ -284,9 +281,7 @@ async function downloadInventoryReport(inventory, items) {
       columns: productColumns,
       stickyRowsCount: 1
     }
-
   ]
-
 
   // 10. Формируем название файла
 
@@ -350,9 +345,7 @@ function InventoryHistory() {
     return () => {
       cancelled = true
     }
-
   }, [page])
-
 
   // 3. Открываем результаты выбранной проверки
 
@@ -365,7 +358,6 @@ function InventoryHistory() {
       />
     )
   }
-
 
   // 4. Проверяем загрузку и ошибки
 
@@ -380,7 +372,6 @@ function InventoryHistory() {
       </p>
     )
   }
-
 
   // 5. Отображаем список инвентаризаций
 
@@ -403,13 +394,17 @@ function InventoryHistory() {
             {formatInventoryDate(inventory.created_at)}
           </h4>
 
-          <p>
-            Статус: {
-              inventory.status === 'completed'
-                ? 'Завершена'
-                : 'Отменена'
-            }
-          </p>
+          <p className={
+  inventory.status === 'completed'
+    ? 'inventory-success'
+    : ''
+}>
+  Статус: {
+    inventory.status === 'completed'
+      ? 'Завершена'
+      : 'Отменена'
+  }
+</p>
 
           <p>Начал: {inventory.created_by_name}</p>
 
@@ -433,25 +428,29 @@ function InventoryHistory() {
         </article>
       ))}
 
-
       {/* 6. Переключение страниц истории */}
 
-      <button
-        disabled={page === 0}
-        onClick={() => setPage(value => value - 1)}
-      >
-        Назад
-      </button>
+<div className="inventory-pagination">
 
-      <span> Страница {page + 1} </span>
+  <button
+    type="button"
+    disabled={page === 0}
+    onClick={() => setPage(value => value - 1)}
+  >
+    Назад
+  </button>
 
-      <button
-        disabled={!result.hasNext}
-        onClick={() => setPage(value => value + 1)}
-      >
-        Далее
-      </button>
+  <span>Страница {page + 1}</span>
 
+  <button
+    type="button"
+    disabled={!result.hasNext}
+    onClick={() => setPage(value => value + 1)}
+  >
+    Далее
+  </button>
+
+</div>
     </div>
   )
 }
@@ -630,6 +629,7 @@ async function handleDownload() {
           <p>Расхождений: {differences.length}</p>
 
           <button
+          className="app-form-submit"
   type="button"
   disabled={exporting || !items.length}
   onClick={handleDownload}
@@ -645,7 +645,7 @@ async function handleDownload() {
   </p>
 )}
 
-          <label>
+          <label className="app-form-checkbox inventory-history-filter">
             <input
               type="checkbox"
               checked={onlyDifferences}
@@ -700,12 +700,20 @@ async function handleDownload() {
                     <td>{item.actual_quantity ?? '—'}</td>
 
                     <td>
-                      {item.difference === null
-                        ? '—'
-                        : item.difference > 0
-                          ? `+${item.difference}`
-                          : item.difference}
-                    </td>
+  <strong className={
+    item.difference < 0
+      ? 'stock-total-danger'
+      : item.difference > 0
+        ? 'stock-total-positive'
+        : ''
+  }>
+    {item.difference === null
+      ? '—'
+      : item.difference > 0
+        ? `+${item.difference}`
+        : item.difference}
+  </strong>
+</td>
 
                     <td>{item.counted_by_name || '—'}</td>
 
@@ -828,44 +836,43 @@ const [tab, setTab] = useState('current')
       // 1. Общая обработка серверных запросов
 
   async function runAction(action, successText = '') {
-    if (busy) return
+  if (busy) return
 
-    setBusy(true)
-    setError('')
-    setMessage('')
+  setBusy(true)
+  setError('')
+  setMessage('')
 
+  try {
+    const result = await action()
+
+    setEditor(null)
+
+    setMessage(
+      typeof successText === 'function'
+        ? successText(result)
+        : successText
+    )
+
+    // Обновляем данные после успешной операции
     try {
-      const result = await action()
-
-      setMessage(
-        typeof successText === 'function'
-          ? successText(result)
-          : successText
-      )
-
-    } catch (error) {
-      setError(error.message || 'Ошибка операции')
-
-    } finally {
-      setEditor(null)
-
-      try {
-        setData(await readDraft())
-
-      } catch (error) {
+      const refreshedData = await readDraft()
+      setData(refreshedData)
+    } catch (refreshError) {
         setData(null)
-        setError(previous =>
-          [previous, error.message]
-            .filter(Boolean)
-            .join(' ')
-        )
-      }
-
-      setBusy(false)
+      setError(
+        `Операция выполнена, но данные не удалось обновить: ${refreshError.message}`
+      )
     }
+
+  } catch (error) {
+    setEditor(null)
+setData(null)
+    setError(error.message || 'Не удалось выполнить операцию')
+
+  } finally {
+    setBusy(false)
   }
-
-
+}
   // 2. Начинаем инвентаризацию
 
   function startInventory() {
@@ -995,10 +1002,11 @@ const [tab, setTab] = useState('current')
 // Навигация внутри раздела
 
 const tabs = (
-  <div className="inventory-tabs">
+  <div className="operation-tabs">
 
     <button
       type="button"
+      className={`operation-tab ${tab === 'current' ? 'active' : ''}`}
       disabled={busy || tab === 'current'}
       onClick={() => {
         setTab('current')
@@ -1010,6 +1018,7 @@ const tabs = (
 
     <button
       type="button"
+      className={`operation-tab ${tab === 'history' ? 'active' : ''}`}
       disabled={busy || !!editor || tab === 'history'}
       onClick={() => setTab('history')}
     >
@@ -1024,7 +1033,7 @@ const tabs = (
 
 if (tab === 'history') {
   return (
-    <section className="stock-section">
+    <section className="stock-section inventory-section">
       {tabs}
       <InventoryHistory />
     </section>
@@ -1034,7 +1043,7 @@ if (tab === 'history') {
   // 2. Основной интерфейс
 
   return (
-    <section className="stock-section">
+    <section className="stock-section inventory-section">
     
     {tabs}
 
@@ -1069,6 +1078,7 @@ if (tab === 'history') {
           </p>
 
           <button
+          className="app-form-submit"
             disabled={busy}
             onClick={startInventory}
           >
@@ -1083,34 +1093,73 @@ if (tab === 'history') {
         <>
 
           {/* 3. Информация об инвентаризации */}
+{/* 3. Информация об инвентаризации */}
 
-          <h3>Текущая инвентаризация</h3>
+<div className="inventory-header">
 
-          <p>Начал: {draft.created_by_name}</p>
+  <div className="inventory-heading">
+    <div>
+      <span className="inventory-eyebrow">
+        АКТИВНАЯ ПРОВЕРКА
+      </span>
 
-          <p>
-            Проверено: {checkedCount} из {items.length}
-          </p>
+      <h3>Текущая инвентаризация</h3>
 
-          <progress value={progress} max={100} />
+      <p className="inventory-meta">
+        Начал: {draft.created_by_name}
+      </p>
+    </div>
 
-          <p>{progress}% выполнено</p>
+    <div className="inventory-progress-summary">
+      <strong>{progress}%</strong>
+      <span>выполнено</span>
+    </div>
+  </div>
 
-          <p>Расхождений: {discrepancyCount}</p>
+  <div className="inventory-progress-track">
+    <progress value={progress} max={100} />
+  </div>
 
-          <button
-            disabled={busy || !!editor}
-            onClick={() => runAction(async () => {})}
-          >
-            Обновить данные
-          </button>
+  <div className="inventory-stats">
 
-          <button
-            disabled={busy}
-            onClick={pauseInventory}
-          >
-            Приостановить
-          </button>
+    <div className="inventory-stat">
+      <span>Проверено</span>
+      <strong>{checkedCount} / {items.length}</strong>
+    </div>
+
+    <div className={`inventory-stat ${discrepancyCount > 0 ? 'is-warning' : ''}`}>
+      <span>Расхождений</span>
+      <strong>{discrepancyCount}</strong>
+    </div>
+
+    <div className="inventory-stat">
+      <span>Всего позиций</span>
+      <strong>{items.length}</strong>
+    </div>
+
+  </div>
+
+  <div className="inventory-toolbar">
+
+    <button
+      type="button"
+      disabled={busy || !!editor}
+      onClick={() => runAction(async () => {})}
+    >
+      Обновить данные
+    </button>
+
+    <button
+      type="button"
+      disabled={busy}
+      onClick={pauseInventory}
+    >
+      Приостановить
+    </button>
+
+  </div>
+
+</div>
 
 
 {/* 4. Поиск товаров */}
@@ -1152,7 +1201,9 @@ if (tab === 'history') {
 
       <article
         key={item.id}
-        className="inventory-card"
+         className={`inventory-card ${
+    checked && !editing ? 'checked' : ''
+  } ${editing ? 'editing' : ''}`}
       >
 
         {/* Информация о товаре */}
@@ -1187,15 +1238,19 @@ if (tab === 'history') {
 
           <div>
 
-            <p>
+            <p className="inventory-success">
               ✓ Проверено:
               {' '}{item.actual_quantity}
               {' '}{item.unit}
             </p>
 
-            <p>
-              Расхождение: {item.difference}
-            </p>
+            <p className={
+  item.difference !== 0
+    ? 'inventory-warning'
+    : 'inventory-success'
+}>
+  Расхождение: {item.difference}
+</p>
 
             <small>
               Проверил: {item.counted_by_name}
@@ -1235,6 +1290,7 @@ if (tab === 'history') {
               <>
 
                 <button
+                className="app-form-submit"
                   disabled={busy || !!editor}
                   onClick={() =>
                     saveItem(
@@ -1280,6 +1336,7 @@ if (tab === 'history') {
                 </label>
 
                 <button
+                className="app-form-submit"
                   disabled={busy || !validQuantity}
                   onClick={() =>
                     saveItem(item, editor.quantity)
@@ -1314,6 +1371,7 @@ if (tab === 'history') {
           {/* 7. Завершение инвентаризации */}
 
           <button
+          className="app-form-submit"
             disabled={
               busy ||
               !!editor ||
@@ -1326,13 +1384,15 @@ if (tab === 'history') {
           </button>
 
           {canCancel && (
-            <button
-              disabled={busy || !!editor}
-              onClick={cancelInventory}
-            >
-              Отменить инвентаризацию
-            </button>
-          )}
+  <button
+    type="button"
+    className="inventory-cancel"
+    disabled={busy || !!editor}
+    onClick={cancelInventory}
+  >
+    Отменить инвентаризацию
+  </button>
+)}
 
         </>
       )}

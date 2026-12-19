@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import ProductAutocomplete from './ProductAutocomplete'
+import NavIcon from './NavIcon'
 
 const labels = { warehouse: 'Склад', sale: 'На продаже', in_use: 'В работу' }
 const titles = { receipt: 'Поступление', transfer: 'Перемещение', writeoff: 'Списание', sale: 'Продажа' }
@@ -158,23 +159,54 @@ function StockOperations({ mode = 'operations' }) {
   }
 
   return (
-    <section className="stock-section">
+      <section className="operation-section">
       {mode === 'operations' && (
-        <div className="analytics-tabs">
-          {['transfer', 'writeoff'].map(item => (
-            <button type="button" key={item} disabled={saving} className={`analytics-tab${type === item ? ' active' : ''}`} onClick={() => changeType(item)}>
-              {item === 'transfer' ? 'Перемещения' : 'Списания'}
-            </button>
-          ))}
-        </div>
-      )}
-      <h3>{titles[type]} товара</h3>
-      <button type="button" onClick={refresh} disabled={loading || saving}>{isReceipt ? 'Обновить каталог' : 'Обновить остатки'}</button>
+  <div className="operation-tabs">
+
+    {['transfer', 'writeoff'].map(item => (
+
+      <button
+        type="button"
+        key={item}
+        disabled={saving}
+        className={`operation-tab${type === item ? ' active' : ''}`}
+        aria-pressed={type === item}
+        onClick={() => changeType(item)}
+      >
+        {item === 'transfer' ? 'Перемещения' : 'Списания'}
+      </button>
+
+    ))}
+
+  </div>
+)}
+      <div className="operation-heading">
+
+  <h3>{titles[type]} товара</h3>
+
+  <button
+    type="button"
+    className="operation-refresh"
+    onClick={refresh}
+    disabled={loading || saving}
+  >
+    <NavIcon name="Обновить" />
+
+    {isReceipt
+      ? 'Обновить каталог'
+      : 'Обновить остатки'}
+  </button>
+
+</div>
       {loading && <p>Загружаем товары...</p>}
       {loadError && <p className="error-message">{loadError}</p>}
       {!loading && !loadError && !eligible.length && <p>{isReceipt ? 'В каталоге пока нет активных товаров.' : 'Нет товаров с доступным остатком для этой операции.'}</p>}
-      <form onSubmit={submit}>
-        <fieldset disabled={loading || saving || !!loadError}>
+      <form className="app-form" onSubmit={submit}>
+
+  <fieldset
+    className="operation-fields"
+    disabled={loading || saving || !!loadError}
+  >
           <div>
             <label htmlFor="operation-product">Товар</label>
             <ProductAutocomplete key={type} id="operation-product" products={eligible} value={productId} onChange={chooseProduct} />
@@ -198,20 +230,76 @@ function StockOperations({ mode = 'operations' }) {
             </div>
           )}
           {isReceipt ? (
-            <p>Место поступления: <strong>Основной склад</strong></p>
-          ) : selected && <p>Доступно: {available} {selected.unit}</p>}
-          <div>
-            <label htmlFor="operation-quantity">Количество</label>
-            <input id="operation-quantity" type="number" min="1" max={isReceipt ? 2147483647 : available} step="1" value={quantity} onChange={event => setQuantity(event.target.value)} required disabled={!selected} />
-          </div>
+  <p className="app-form-note">
+    Место поступления: <strong>Основной склад</strong>
+  </p>
+) : selected && (
+  <p className="app-form-note">
+    Доступно: <strong>{available} {selected.unit}</strong>
+  </p>
+)}
           {!isReceipt && selected && validAmount && amount <= available && (
-            <p>Остаток в зоне-источнике после операции: {available - amount} {selected.unit}</p>
-          )}
-          <div>
-            <label htmlFor="operation-comment">{type === 'writeoff' ? 'Причина списания (обязательно)' : 'Комментарий (необязательно)'}</label>
-            <textarea id="operation-comment" value={comment} onChange={event => setComment(event.target.value)} required={type === 'writeoff'} />
-          </div>
-          <button type="submit" disabled={!valid || saving}>{saving ? 'Сохраняем...' : actions[type]}</button>
+
+  <p className="app-form-note">
+    Остаток в зоне-источнике после операции:
+    {' '}
+    <strong>{available - amount} {selected.unit}</strong>
+  </p>
+
+)}
+
+{/* Количество товара */}
+
+<div>
+  <label htmlFor="operation-quantity">Количество</label>
+
+  <input
+    id="operation-quantity"
+    type="number"
+    min="1"
+    max={isReceipt ? 2147483647 : available}
+    step="1"
+    value={quantity}
+    onChange={event => setQuantity(event.target.value)}
+    required
+    disabled={!selected}
+  />
+</div>
+
+
+{/* Остаток после операции */}
+
+{!isReceipt && selected && validAmount && amount <= available && (
+  <p className="app-form-note">
+    Остаток в зоне-источнике после операции:
+    {' '}
+    <strong>{available - amount} {selected.unit}</strong>
+  </p>
+)}
+
+
+{/* Комментарий или причина списания */}
+
+<div>
+  <label htmlFor="operation-comment">
+    {type === 'writeoff'
+      ? 'Причина списания (обязательно)'
+      : 'Комментарий (необязательно)'}
+  </label>
+
+  <textarea
+    id="operation-comment"
+    value={comment}
+    onChange={event => setComment(event.target.value)}
+    required={type === 'writeoff'}
+  />
+</div>
+
+          <button
+  type="submit"
+  className="app-form-submit"
+  disabled={!valid || saving}
+>{saving ? 'Сохраняем...' : actions[type]}</button>
         </fieldset>
       </form>
       {error && <p className="error-message">{error}</p>}

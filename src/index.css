@@ -1,35 +1,108 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+
+/* ========================================
+   ДИЗАЙН-СИСТЕМА STOCK MANAGER
+   ======================================== */
 
 :root {
+
   /* Основные цвета */
+
   --bg: #14251F;
   --surface: #1E342B;
   --surface-hover: #263D34;
 
+
   /* Акцентные цвета */
+
   --burgundy: #512B3A;
+  --burgundy-hover: #654052;
+
   --gold: #C2A477;
+  --gold-hover: #D8BD94;
+
 
   /* Цвета текста */
-  --text: #EAE5DC;
-  --text-muted: #B9B4AA;
 
-  /* Дополнительные настройки */
-  --border: #34483E;
-  --success: #8EBA98;
-  --danger: #D994A3;
+  --text: #F0EDE6;
+  --text-muted: #A3B5AA;
 
-  /* Шрифты */
-  --sans: Arial, sans-serif;
+
+  /* Цвета состояний */
+
+  --success: #94C9A6;
+  --warning: #E5C07B;
+  --danger: #E38D8D;
+
+
+  /* Границы */
+
+  --border: #385044;
+
+
+  /* Типографика */
+
+  --sans: 'Manrope', Arial, sans-serif;
+
+  --font-xs: 12px;
+  --font-sm: 13px;
+  --font-base: 14px;
+  --font-md: 16px;
+  --font-lg: 18px;
+  --font-xl: 28px;
+  --font-stat: 32px;
+
+
+  /* Скругления */
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+
+  /* Отступы */
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+
+  /* Размеры интерфейса */
+
+  --sidebar-width: 240px;
+  --topbar-height: 72px;
+  --control-height: 44px;
+
+
+  /* Анимации */
+
+  --transition: 150ms ease;
+
+
+  /* Основные настройки */
 
   font-family: var(--sans);
-  font-size: 16px;
+  font-size: var(--font-base);
+  line-height: 1.5;
+
   color: var(--text);
   background: var(--bg);
   color-scheme: dark;
 }
 
-/* Настройки всей страницы */
-* {
+
+/* ========================================
+   ГЛОБАЛЬНЫЕ СТИЛИ
+   ======================================== */
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -37,7 +110,62 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+
   background: var(--bg);
   color: var(--text);
+
   font-family: var(--sans);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+
+/* ========================================
+   ЭЛЕМЕНТЫ УПРАВЛЕНИЯ
+   ======================================== */
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+
+/* ========================================
+   ВЫДЕЛЕНИЕ ТЕКСТА
+   ======================================== */
+
+::selection {
+  background: var(--gold);
+  color: var(--bg);
+}
+
+
+/* ========================================
+   ДОСТУПНОСТЬ
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

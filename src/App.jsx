@@ -4,6 +4,7 @@ import { matchesProduct } from './productSearch'
 import Login from './Login'
 import SetPassword from './SetPassword'
 import ProductAutocomplete from './ProductAutocomplete'
+import NavIcon from './NavIcon'
 import './App.css'
 
 const StockOperations = lazy(() => import('./StockOperations'))
@@ -17,6 +18,13 @@ const InventoryReminder = lazy(
 )
 const AddProduct = lazy(() => import('./AddProduct'))
 const MANAGER_ROLES = ['owner', 'art_director', 'senior_admin']
+
+const topbarRoleLabels = {
+  owner: 'Владелец',
+  art_director: 'Арт-директор',
+  senior_admin: 'Старший администратор',
+  admin: 'Администратор'
+}
 
 function App() {
   const [activePage, setActivePage] = useState('Обзор')
@@ -311,7 +319,11 @@ function handleProfileUpdated(updated) {
               <ProductAutocomplete id="stock-product-search" mode="filter" products={stockItems}
                 filterText={stockSearch} onFilterChange={setStockSearch} />
               {stockSearch.trim() && <p>Найдено товаров: {filteredStock.length}</p>}
-              <button onClick={() => setShowAddProduct(value => !value)}>
+              <button
+  type="button"
+  className="stock-add-button"
+  onClick={() => setShowAddProduct(value => !value)}
+>
                 {showAddProduct ? 'Закрыть форму' : '+ Добавить товар'}
               </button>
               {showAddProduct && <AddProduct onAdded={() => {
@@ -338,7 +350,17 @@ function handleProfileUpdated(updated) {
                         <td>{product.unit}</td>
                         <td>{product.warehouse}</td>
                         <td>{product.product_group === 'admins' ? '—' : product.sale}</td>
-                        <td><strong>{product.total}</strong></td>
+                        <td>
+  <strong className={`stock-total ${
+    product.total === 0
+      ? 'stock-total-danger'
+      : product.total <= Number(product.min_stock)
+        ? 'stock-total-warning'
+        : ''
+  }`}>
+    {product.total}
+  </strong>
+</td>
                         {canDeactivateProduct && <td>
                           <button className="deactivate-product-button" disabled={deactivating || product.total > 0}
                             onClick={() => handleDeactivateProduct(product)}>Деактивировать</button>
@@ -410,45 +432,109 @@ function handleProfileUpdated(updated) {
           <p>Управление складом</p>
         </div>
         <nav className="sidebar-nav">
-          {menuItems.map(item => (
-            <button key={item} className={`nav-button ${activePage === item ? 'active' : ''}`}
-              onClick={() => openPage(item)}>{item}</button>
-          ))}
-        </nav>
+
+  {menuItems.map(item => (
+
+    <button
+      key={item}
+      type="button"
+      className={`nav-button ${
+        activePage === item ? 'active' : ''
+      }`}
+      aria-current={
+        activePage === item ? 'page' : undefined
+      }
+      onClick={() => openPage(item)}
+    >
+
+      <NavIcon name={item} />
+
+      <span>{item}</span>
+
+    </button>
+
+  ))}
+
+</nav>
         <div className="sidebar-footer">Система учёта расходных материалов</div>
       </aside>
       <div className="workspace">
         <header className="topbar">
-          <span>Рабочее пространство</span>
-          <div>
-            <button
-  type="button"
-  className="topbar-profile"
-  onClick={() => openPage('Личный кабинет')}
-  title="Открыть личный кабинет"
->
-  {avatarUrl ? (
-    <img
-      src={avatarUrl}
-      alt=""
-      width={36}
-      height={36}
-      style={{
-        borderRadius: '50%',
-        objectFit: 'cover'
-      }}
-    />
-  ) : (
-    <span className="topbar-avatar-placeholder">
-      {profile.full_name?.trim().charAt(0).toUpperCase() || 'С'}
-    </span>
-  )}
 
-  <span>{profile.full_name || 'Сотрудник'}</span>
-</button>
-            <button onClick={handleLogout}>Выйти</button>
-          </div>
-        </header>
+  {/* Название текущего раздела */}
+
+  <div className="topbar-location">
+    <span>Рабочее пространство</span>
+    <strong>{activePage}</strong>
+  </div>
+
+
+  {/* Профиль сотрудника и выход */}
+
+  <div className="topbar-actions">
+
+    <button
+      type="button"
+      className="topbar-profile"
+      onClick={() => openPage('Личный кабинет')}
+      title="Открыть личный кабинет"
+    >
+
+      {/* Аватар сотрудника */}
+
+      {avatarUrl ? (
+        <img
+          className="topbar-avatar"
+          src={avatarUrl}
+          alt=""
+        />
+      ) : (
+        <span className="topbar-avatar-placeholder">
+          {profile.full_name?.trim().charAt(0).toUpperCase() || 'С'}
+        </span>
+      )}
+
+
+      {/* Имя и должность */}
+
+      <span className="topbar-profile-info">
+
+        <span className="topbar-profile-name">
+          {profile.full_name || 'Сотрудник'}
+        </span>
+
+        <span className="topbar-profile-role">
+          {topbarRoleLabels[profile.role] || 'Сотрудник'}
+        </span>
+
+      </span>
+
+    </button>
+
+
+    {/* Разделительная линия */}
+
+    <span
+      className="topbar-divider"
+      aria-hidden="true"
+    />
+
+
+    {/* Выход из аккаунта */}
+
+    <button
+      type="button"
+      className="topbar-logout"
+      onClick={handleLogout}
+      title="Выйти из аккаунта"
+      aria-label="Выйти из аккаунта"
+    >
+      <NavIcon name="Выход" />
+    </button>
+
+  </div>
+
+</header>
         <main className="page-content">
           <h2>{activePage}</h2>
           <Suspense fallback={<div className="loading-screen">Загрузка раздела...</div>}>

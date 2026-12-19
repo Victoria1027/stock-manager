@@ -3,6 +3,8 @@ import { supabase } from './supabase'
 import ProductAutocomplete from './ProductAutocomplete'
 import { matchesProduct } from './productSearch'
 import { buildPurchaseItems, defaultPeriod, moscowToday, purchaseGroups as groupPurchases, requestForecast, requestRestock } from './purchaseData'
+import NavIcon from './NavIcon'
+
 
 // Храним выполненные и выполняющиеся запросы в кэше.
 function cachedRequest(cache, key, request) {
@@ -275,15 +277,17 @@ return (
   <div className="analytics-section">
     <h3>Аналитика складских операций</h3>
 
-    <div className="analytics-tabs">
+    <div className="operation-tabs analytics-navigation">
       {tabs.map(tab => (
         <button
           key={tab.id}
-          className={
-            activeTab === tab.id
-              ? 'analytics-tab active'
-              : 'analytics-tab'
-          }
+         type="button"
+aria-pressed={activeTab === tab.id}
+className={
+  activeTab === tab.id
+    ? 'operation-tab active'
+    : 'operation-tab'
+}
           onClick={() => {
             if (activeTab === tab.id) return
             setLoading(true)
@@ -296,7 +300,7 @@ return (
       ))}
     </div>
 
-    <div className="analytics-filters">
+    <div className="app-form analytics-filters">
       <label>
         Дата начала
         <input
@@ -334,23 +338,24 @@ return (
       </label>
 
       <button
-        type="button"
-        className="analytics-tab"
-        onClick={refreshAnalytics}
-        disabled={loading}
-      >
-        Обновить данные
-      </button>
+  type="button"
+  className="operation-refresh"
+  onClick={refreshAnalytics}
+  disabled={loading}
+>
+  <NavIcon name="Обновить" />
+  {loading ? 'Обновляем...' : 'Обновить данные'}
+</button>
     </div>
 
     {loading ? (
       <p>Загружаем аналитику...</p>
     ) : error ? (
-      <p>{error}</p>
+      <p className="analytics-error">{error}</p>
     ) : (
       <>
       {activeTab !== 'overview' && (
-  <div style={{ maxWidth: 420, marginBottom: 16 }}>
+  <div className="analytics-search">
     <ProductAutocomplete
       key={activeTab}
       id={`analytics-${activeTab}-search`}
@@ -361,26 +366,70 @@ return (
     />
   </div>
 )}
-        {activeTab === 'overview' && (
-  <div>
+
+{activeTab === 'overview' && (
+
+  <section className="analytics-content">
+
     <h3>Общая статистика</h3>
 
-    <p>Товаров для анализа закупок: {purchaseItems.length}</p>
+    <div className="analytics-stats">
 
-    <p>
-      Складские операции: {
-        totals.receipts + totals.transfers + totals.sales + totals.writeoffs
-      }
-    </p>
+      {[
+        {
+          label: 'Товаров для анализа закупок',
+          value: purchaseItems.length,
+          icon: 'Склад и остатки'
+        },
+        {
+          label: 'Всего складских операций',
+          value:
+            totals.receipts +
+            totals.transfers +
+            totals.sales +
+            totals.writeoffs,
+          icon: 'Аналитика'
+        },
+        {
+          label: 'Поступления',
+          value: totals.receipts,
+          icon: 'Поступления'
+        },
+        {
+          label: 'Перемещения',
+          value: totals.transfers,
+          icon: 'Складские операции'
+        },
+        {
+          label: 'Продажи',
+          value: totals.sales,
+          icon: 'Продажи'
+        },
+        {
+          label: 'Списания',
+          value: totals.writeoffs,
+          icon: 'Нет в наличии'
+        }
+      ].map(item => (
 
-    <p>Поступления: {totals.receipts}</p>
+        <div
+          className="overview-stat"
+          key={item.label}
+        >
 
-    <p>Перемещения: {totals.transfers}</p>
+          <div className="overview-stat-heading">
+            <h3>{item.label}</h3>
+            <NavIcon name={item.icon} />
+          </div>
 
-    <p>Продажи: {totals.sales}</p>
+          <strong className="overview-stat-value">
+            {item.value}
+          </strong>
+        </div>
+      ))}
+    </div>
+  </section>
 
-    <p>Списания: {totals.writeoffs}</p>
-  </div>
 )}
 
         {activeTab === 'purchases' && (
@@ -460,8 +509,8 @@ return (
               при наличии достаточной статистики.
             </p>
 
-            <div style={{ overflowX: 'auto' }}>
-              <table>
+            <div className="stock-table-wrapper">
+              <table className="stock-table analytics-table">
                 <thead>
                   <tr>
                     <th>Товар</th>
@@ -498,9 +547,10 @@ return (
                       </td>
 
                       <td>
-                        {statusLabels[item.status]
-                          || item.status}
-                      </td>
+  <span className={`analytics-status status-${item.status}`}>
+    {statusLabels[item.status] || item.status}
+  </span>
+</td>
                     </tr>
                   ))}
                 </tbody>
@@ -520,8 +570,8 @@ return (
     : 'За выбранный период расхода не зафиксировано.'}
 </p>
     ) : (
-      <div style={{ overflowX: 'auto' }}>
-        <table>
+      <div className="stock-table-wrapper">
+        <table className="stock-table analytics-table">
           <thead>
             <tr>
               <th>Товар</th>
@@ -568,8 +618,8 @@ return (
           : 'За выбранный период операций нет.'}
       </p>
     ) : (
-      <div style={{ overflowX: 'auto' }}>
-        <table>
+      <div className="stock-table-wrapper">
+        <table className="stock-table analytics-table">
           <thead>
             <tr>
               <th>Дата и время</th>

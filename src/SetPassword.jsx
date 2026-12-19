@@ -9,6 +9,8 @@ function SetPassword() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   // Проверяем, удалось ли Supabase восстановить сессию
   // после перехода по ссылке из приглашения
@@ -108,26 +110,80 @@ function SetPassword() {
   return (
     <div className="login-page">
       <form className="login-card" onSubmit={handleSubmit}>
-        <h1>STOCK MANAGER</h1>
-        <p>Установка пароля</p>
+        <header className="login-brand">
+  <h1>STOCK MANAGER</h1>
+  <p>Управление складом</p>
+</header>
 
-        <label>Новый пароль</label>
-        <input
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          placeholder="Придумайте пароль"
-          required
-        />
+<h2 className="login-form-title">
+  Установка пароля
+</h2>
 
-        <label>Повторите пароль</label>
-        <input
-          type="password"
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
-          placeholder="Введите пароль ещё раз"
-          required
-        />
+<p className="login-reset-description">
+  Придумайте пароль длиной не менее 8 символов.
+</p>
+
+        <label htmlFor="new-password">
+  Новый пароль
+</label>
+
+<div className="login-password-field">
+  <input
+    id="new-password"
+    type={showPassword ? 'text' : 'password'}
+    value={password}
+    onChange={event =>
+      setPassword(event.target.value)
+    }
+    placeholder="Придумайте пароль"
+    autoComplete="new-password"
+    disabled={loading}
+    required
+  />
+
+  <button
+    type="button"
+    className="login-password-toggle"
+    aria-controls="new-password"
+    disabled={loading}
+    onClick={() =>
+      setShowPassword(current => !current)
+    }
+  >
+    {showPassword ? 'Скрыть' : 'Показать'}
+  </button>
+</div>
+
+<label htmlFor="confirm-password">
+  Повторите пароль
+</label>
+
+<div className="login-password-field">
+  <input
+    id="confirm-password"
+    type={showConfirmPassword ? 'text' : 'password'}
+    value={confirmPassword}
+    onChange={event =>
+      setConfirmPassword(event.target.value)
+    }
+    placeholder="Введите пароль ещё раз"
+    autoComplete="new-password"
+    disabled={loading}
+    required
+  />
+
+  <button
+    type="button"
+    className="login-password-toggle"
+    aria-controls="confirm-password"
+    disabled={loading}
+    onClick={() =>
+      setShowConfirmPassword(current => !current)
+    }
+  >
+    {showConfirmPassword ? 'Скрыть' : 'Показать'}
+  </button>
+</div>
 
         {error && <div className="login-error">{error}</div>}
 

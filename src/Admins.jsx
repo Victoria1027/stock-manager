@@ -3,6 +3,13 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { ProfileEditor } from './Profile.jsx'
 
+const roleLabels = {
+  owner: 'Владелец',
+  art_director: 'Арт-директор',
+  senior_admin: 'Старший администратор',
+  admin: 'Администратор'
+}
+
 function Admins({ onProfileUpdated }) {
   const [employees, setEmployees] = useState([])
   const [loading, setLoading] = useState(true)
@@ -16,6 +23,7 @@ const [deactivatingEmployeeId, setDeactivatingEmployeeId] = useState('')
 const [deactivateError, setDeactivateError] = useState('')
 const [deactivateSuccess, setDeactivateSuccess] = useState('')
   const [myRole, setMyRole] = useState('')
+  const [showInvite, setShowInvite] = useState(false)
 
   // Данные формы приглашения
   const [fullName, setFullName] = useState('')
@@ -296,176 +304,226 @@ async function handleEmployeeAction(employee, action) {
   }
 
   return (
-    <div className="admins-page">
+  <div className="admins-page staff-page">
 
-      {/* Форма приглашения */}
-      <section className="invite-section">
-        <h3>Добавить сотрудника</h3>
+    <section className="staff-panel">
 
-        <form onSubmit={handleInvite}>
-          <div>
-            <label htmlFor="employee-name">
-              Имя сотрудника
-            </label>
-
-            <input
-              id="employee-name"
-              type="text"
-              value={fullName}
-              onChange={(event) =>
-                setFullName(event.target.value)
-              }
-              placeholder="Введите имя"
-              required
-            />
-          </div>
-
-          <div>
-            <label htmlFor="employee-email">
-              Электронная почта
-            </label>
-
-            <input
-              id="employee-email"
-              type="email"
-              value={email}
-              onChange={(event) =>
-                setEmail(event.target.value)
-              }
-              placeholder="example@mail.com"
-              required
-            />
-          </div>
-
-          <div>
-            <label htmlFor="employee-role">
-              Роль сотрудника
-            </label>
-
-            <select
-              id="employee-role"
-              value={role}
-              onChange={(event) =>
-                setRole(event.target.value)
-              }
-              required
-            >
-              {roleOptions.map((option) => (
-                <option
-                  key={option.value}
-                  value={option.value}
-                >
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="submit"
-            disabled={Boolean(inviteLoading || deletingEmployeeId || deactivatingEmployeeId)}
-          >
-            {inviteLoading
-              ? 'Отправляем приглашение...'
-              : 'Отправить приглашение'}
-          </button>
-        </form>
-
-        {inviteError && (
-          <p className="error-message">
-            {inviteError}
-          </p>
-        )}
-
-        {inviteSuccess && (
-          <p className="success-message">
-            {inviteSuccess}
-          </p>
-        )}
-      </section>
-
-      {/* Список сотрудников */}
-      <section className="employees-section">
+      <div className="staff-heading">
         <h3>Сотрудники</h3>
 
-        {employees.length === 0 ? (
-          <p>Сотрудники пока не добавлены.</p>
-        ) : (
-          <div className="employees-list">
-            {employees.map((employee) => (
-              <div
-                className="employee-card"
-                key={employee.id}
+        <button
+          type="button"
+          className="staff-button staff-button-primary"
+          aria-expanded={showInvite}
+          disabled={inviteLoading}
+          onClick={() => setShowInvite(current => !current)}
+        >
+          {showInvite
+            ? 'Закрыть форму'
+            : '+ Добавить сотрудника'}
+        </button>
+      </div>
+
+      {showInvite && (
+        <form
+          className="app-form staff-form"
+          onSubmit={handleInvite}
+        >
+          <fieldset disabled={
+            Boolean(
+              inviteLoading ||
+              deletingEmployeeId ||
+              deactivatingEmployeeId
+            )
+          }>
+
+            <label>
+              Имя сотрудника
+              <input
+                type="text"
+                value={fullName}
+                onChange={event =>
+                  setFullName(event.target.value)
+                }
+                placeholder="Введите имя"
+                required
+              />
+            </label>
+
+            <label>
+              Электронная почта
+              <input
+                type="email"
+                value={email}
+                onChange={event =>
+                  setEmail(event.target.value)
+                }
+                placeholder="example@mail.com"
+                required
+              />
+            </label>
+
+            <label>
+              Роль сотрудника
+              <select
+                value={role}
+                onChange={event =>
+                  setRole(event.target.value)
+                }
+                required
               >
-                <div>
-                  <strong>{employee.full_name}</strong>
+                {roleOptions.map(option => (
+                  <option
+                    key={option.value}
+                    value={option.value}
+                  >
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-                  <p>
-                    {employee.role === 'owner' && 'Владелец'}
-                    {employee.role === 'art_director' && 'Арт-директор'}
-                    {employee.role === 'senior_admin' && 'Старший администратор'}
-                    {employee.role === 'admin' && 'Администратор'}
-                  </p>
-                </div>
+            <button
+              type="submit"
+              className="app-form-submit"
+            >
+              {inviteLoading
+                ? 'Отправляем приглашение...'
+                : 'Отправить приглашение'}
+            </button>
 
-                <div className="employee-actions">
-                  {myRole === 'owner' && (
-  <ProfileEditor
-    employee={employee}
-    onSaved={handleEmployeeUpdated}
-    disabled={Boolean(
-      inviteLoading ||
-      deletingEmployeeId ||
-      deactivatingEmployeeId
-    )}
-  />
-)}
+          </fieldset>
+        </form>
+      )}
 
-  <span>
-    {employee.is_active ? 'Активен' : 'Неактивен'}
-  </span>
+      {inviteError && (
+        <p className="error-message">{inviteError}</p>
+      )}
 
-  {canManageEmployee(employee) && employee.is_active && (
-    <button
-      type="button"
-      onClick={() => handleEmployeeAction(employee, 'deactivate')}
-      disabled={Boolean(deletingEmployeeId || deactivatingEmployeeId || inviteLoading)}
-    >
-      {deactivatingEmployeeId === employee.id ? 'Деактивируем...' : 'Деактивировать'}
-    </button>
-  )}
-  {canManageEmployee(employee) && (
-    <button
-      type="button"
-      onClick={() => handleEmployeeAction(employee, 'delete')}
-      disabled={Boolean(deletingEmployeeId || deactivatingEmployeeId || inviteLoading)}
-    >
-      {deletingEmployeeId === employee.id
-        ? 'Удаляем...'
-        : 'Удалить'}
-    </button>
-  )}
-</div>
-              </div>
-            ))}
-          </div>
+      {inviteSuccess && (
+        <p className="success-message">{inviteSuccess}</p>
+      )}
+
+      <div className="employees-list">
+        {employees.length === 0 && (
+          <p>Сотрудники пока не добавлены.</p>
         )}
-      </section>
-{deactivateError && <p className="error-message">{deactivateError}</p>}
-{deactivateSuccess && <p className="success-message">{deactivateSuccess}</p>}
-{deleteError && (
-  <p className="error-message">
-    {deleteError}
-  </p>
-)}
 
-{deleteSuccess && (
-  <p className="success-message">
-    {deleteSuccess}
-  </p>
-)}
-    </div>
-  )
+        {employees.map(employee => (
+          <div
+            className="employee-card"
+            key={employee.id}
+          >
+
+            <div className="employee-identity">
+
+              <div className="employee-avatar">
+                {employee.full_name?.trim()
+                  .charAt(0).toUpperCase() || 'С'}
+              </div>
+
+              <div>
+                <strong>{employee.full_name}</strong>
+
+                <p>
+                  {roleLabels[employee.role]
+                    || 'Неизвестная роль'}
+                </p>
+              </div>
+
+            </div>
+
+            <span className={
+              `employee-status ${
+                employee.is_active
+                  ? 'is-active'
+                  : 'is-inactive'
+              }`
+            }>
+              {employee.is_active
+                ? 'Активен'
+                : 'Неактивен'}
+            </span>
+
+            <div className="employee-actions">
+
+              {myRole === 'owner' && (
+                <ProfileEditor
+                  employee={employee}
+                  onSaved={handleEmployeeUpdated}
+                  disabled={Boolean(
+                    inviteLoading ||
+                    deletingEmployeeId ||
+                    deactivatingEmployeeId
+                  )}
+                />
+              )}
+
+              {canManageEmployee(employee) &&
+                employee.is_active && (
+                  <button
+                    type="button"
+                    className="staff-button"
+                    onClick={() =>
+                      handleEmployeeAction(
+                        employee, 'deactivate'
+                      )
+                    }
+                    disabled={Boolean(
+                      deletingEmployeeId ||
+                      deactivatingEmployeeId ||
+                      inviteLoading
+                    )}
+                  >
+                    {deactivatingEmployeeId === employee.id
+                      ? 'Деактивируем...'
+                      : 'Деактивировать'}
+                  </button>
+                )}
+
+              {canManageEmployee(employee) && (
+                <button
+                  type="button"
+                  className="staff-button staff-button-danger"
+                  onClick={() =>
+                    handleEmployeeAction(employee, 'delete')
+                  }
+                  disabled={Boolean(
+                    deletingEmployeeId ||
+                    deactivatingEmployeeId ||
+                    inviteLoading
+                  )}
+                >
+                  {deletingEmployeeId === employee.id
+                    ? 'Удаляем...'
+                    : 'Удалить'}
+                </button>
+              )}
+
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {deactivateError && (
+        <p className="error-message">{deactivateError}</p>
+      )}
+
+      {deactivateSuccess && (
+        <p className="success-message">{deactivateSuccess}</p>
+      )}
+
+      {deleteError && (
+        <p className="error-message">{deleteError}</p>
+      )}
+
+      {deleteSuccess && (
+        <p className="success-message">{deleteSuccess}</p>
+      )}
+
+    </section>
+  </div>
+)
 }
 
 export default Admins

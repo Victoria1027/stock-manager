@@ -46,9 +46,15 @@ function AddProduct({ onAdded }) {
 
   return (
     <form
-      className="analytics-filters"
-      onSubmit={handleSubmit}
-    >
+  className="app-form product-create-form"
+  onSubmit={handleSubmit}
+>
+
+<div className="product-create-heading">
+  <h3>Новый товар</h3>
+  <p>Заполните информацию о товарной позиции</p>
+</div>
+
       <label>
         Название товара
         <input name="name" required />
@@ -98,7 +104,7 @@ function AddProduct({ onAdded }) {
       </label>
 
       {group === 'barbers' && (
-        <label>
+        <label className="app-form-checkbox">
           <input
             name="allowsSale"
             type="checkbox"
@@ -107,7 +113,11 @@ function AddProduct({ onAdded }) {
         </label>
       )}
 
-      <button type="submit" disabled={saving}>
+      <button
+  type="submit"
+  className="app-form-submit"
+  disabled={saving}
+>
         {saving ? 'Добавляем...' : 'Добавить товар'}
       </button>
 
